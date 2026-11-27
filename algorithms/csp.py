@@ -60,8 +60,20 @@ def backtracking_search(csp, domains=None, select_variable=None,
                 trace.restore(parent, snapshot(parent), variable)
         return result
 
-    # TODO: Add your code here
-    raise NotImplementedError
+    def expand(assignment):
+        if len(assignment) == len(csp.variables):
+            return dict(assignment)
+
+        variable = choose(csp, assignment, domains)
+        for value in ordered(csp, variable, assignment, domains):
+            if consistent(variable, value, assignment):
+                next_assignment = assignment.copy()
+                next_assignment[variable] = value
+                result = search(next_assignment)
+                if result is not None:
+                    return result
+
+        return None
     # FIN DEL BLOQUE DEL ESTUDIANTE
 
     return search({})
@@ -120,8 +132,40 @@ def select_unassigned_variable(csp, assignment, domains):
     - csp.neighbors[x] contiene sus vecinos; csp.variables conserva el orden
       original para los desempates.
     """
-    # TODO: Add your code here
-    raise NotImplementedError
+
+    best_var = None
+    min_legal_values = None
+    max_unassigned_neighbors = None
+
+    for var in csp.variables:
+        if var in assignment:
+            continue
+
+        legal_values = 0
+        for val in domains[var]:
+            if csp.consistent(var, val, assignment):
+                legal_values += 1
+
+        unassigned_neighbors = 0
+        for neighbor in csp.neighbors[var]:
+            if neighbor not in assignment:
+                unassigned_neighbors += 1
+
+        if best_var is None:
+            best_var = var
+            min_legal_values = legal_values
+            max_unassigned_neighbors = unassigned_neighbors
+        elif legal_values < min_legal_values:
+            best_var = var
+            min_legal_values = legal_values
+            max_unassigned_neighbors = unassigned_neighbors
+        elif legal_values == min_legal_values and unassigned_neighbors > max_unassigned_neighbors:
+            best_var = var
+            min_legal_values = legal_values
+            max_unassigned_neighbors = unassigned_neighbors
+
+    return best_var
+    
     # FIN DEL BLOQUE DEL ESTUDIANTE
 
 
@@ -138,6 +182,30 @@ def order_domain_values(csp, variable, assignment, domains):
     - csp.compatible(variable, valor, vecino, valor_vecino) comprueba cada par
       sin modificar los dominios.
     """
-    # TODO: Add your code here
-    raise NotImplementedError
+
+    valores_puntuaciones = []
+
+    for index, val in enumerate(domains[variable]):
+        if not csp.consistent(variable, val, assignment):
+            continue
+
+        descartados = 0
+        for neighbor in csp.neighbors[variable]:
+            if neighbor in assignment:
+                continue
+
+            for neighbor_val in domains[neighbor]:
+                if csp.consistent(neighbor, neighbor_val, assignment):
+                    if not csp.compatible(variable, val, neighbor, neighbor_val):
+                        descartados += 1
+
+        valores_puntuaciones.append((descartados, index, val))
+
+    valores_puntuaciones.sort()
+
+    result = []
+    for item in valores_puntuaciones:
+        result.append(item[2])
+
+    return result
     # FIN DEL BLOQUE DEL ESTUDIANTE
